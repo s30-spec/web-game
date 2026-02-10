@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>估歌仔 - 廣東歌 Emoji 挑戰</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container { width: 100%; max-width: 500px; }
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 32px 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        .page { display: none; }
+        .page.active { display: block; }
+        .title {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle { color: #666; margin-bottom: 32px; }
+        .btn {
+            padding: 16px 32px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+            width: 100%;
+            margin-bottom: 12px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(102,126,234,0.4); }
+        .btn-secondary { background: #f0f0f0; color: #333; }
+        .btn-hint { background: #fff3e0; color: #f5a623; border: 2px solid #f5a623; }
+        .btn-hint:hover { background: #f5a623; color: white; }
+        .btn-hint:disabled { opacity: 0.5; cursor: not-allowed; }
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #eee;
+        }
+        .progress { color: #666; }
+        .score { font-weight: 700; color: #764ba2; font-size: 1.1rem; }
+        .hints-left { font-size: 0.85rem; color: #f5a623; }
+        .emoji-display {
+            font-size: 3.5rem;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, #f8f9ff, #f0f4ff);
+            border-radius: 20px;
+            margin-bottom: 24px;
+            min-height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.3;
+        }
+        .hint-box {
+            background: #fff3e0;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 20px;
+            color: #f5a623;
+            font-weight: 600;
+            display: none;
+        }
+        .hint-box.show { display: block; }
+        .input-section { margin-bottom: 20px; }
+        .answer-input {
+            width: 100%;
+            padding: 16px;
+            font-size: 1.1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+        .answer-input:focus { border-color: #667eea; outline: none; }
+        .feedback {
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: none;
+        }
+        .feedback.correct { display: block; background: #e8f5e9; color: #2e7d32; }
+        .feedback.wrong { display: block; background: #ffebee; color: #c62828; }
+        .result-emoji { font-size: 4rem; margin-bottom: 16px; }
+        .result-score { font-size: 2.5rem; font-weight: 700; color: #764ba2; margin-bottom: 8px; }
+        .result-text { color: #666; margin-bottom: 24px; }
+        .song-list { text-align: left; margin: 20px 0; max-height: 300px; overflow-y: auto; }
+        .song-item { padding: 8px 0; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        .song-item .emoji { margin-right: 8px; }
+        .song-item .title { font-weight: 600; }
+        .song-item .artist { color: #999; font-size: 0.85rem; }
+        .song-item.correct .title { color: #2e7d32; }
+        .song-item.wrong .title { color: #c62828; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <!-- 首頁 -->
+            <div class="page active" id="home-page">
+                <div class="title">🎵 估歌仔</div>
+                <div class="subtitle">廣東歌 Emoji 挑戰</div>
+                <button class="btn btn-primary" onclick="startGame(10)">開始遊戲 (10題)</button>
+                <button class="btn btn-secondary" onclick="startGame(5)">快速模式 (5題)</button>
+            </div>
+
+            <!-- 遊戲頁 -->
+            <div class="page" id="game-page">
+                <div class="game-header">
+                    <span class="progress">第 <span id="current-q">1</span> / <span id="total-q">10</span> 題</span>
+                    <span class="score">分數: <span id="score">0</span></span>
+                </div>
+                <div class="hints-left">💡 提示剩餘: <span id="hints-count">5</span> 次</div>
+                <div class="emoji-display" id="emoji-display">🎵</div>
+                <div class="hint-box" id="hint-box">🎤 歌手: <span id="hint-artist"></span></div>
+                <button class="btn btn-hint" id="hint-btn" onclick="showHint()">💡 顯示提示</button>
+                <div class="input-section">
+                    <input type="text" class="answer-input" id="answer-input" placeholder="輸入歌名..." onkeypress="if(event.key==='Enter')checkAnswer()">
+                    <button class="btn btn-primary" onclick="checkAnswer()">確認答案</button>
+                </div>
+                <div class="feedback" id="feedback"></div>
+                <button class="btn btn-secondary" id="next-btn" onclick="nextQuestion()" style="display:none">下一題 →</button>
+                <button class="btn btn-secondary" id="skip-btn" onclick="skipQuestion()">跳過</button>
+            </div>
+
+            <!-- 結果頁 -->
+            <div class="page" id="result-page">
+                <div class="result-emoji" id="result-emoji">🎉</div>
+                <div class="result-score"><span id="final-score">0</span> / <span id="final-total">10</span></div>
+                <div class="result-text" id="result-text">做得好！</div>
+                <div class="song-list" id="song-list"></div>
+                <button class="btn btn-primary" onclick="startGame(10)">再玩一次</button>
+                <button class="btn btn-secondary" onclick="goHome()">返回首頁</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const allSongs = [
+            { emoji: "🇺🇸🀄️➖👣", answer: ["美中不足"], artist: "許志安 / 葉德嫻" },
+            { emoji: "👴👦🎬", answer: ["祖與占"], artist: "Shine" },
+            { emoji: "🔄⏰💭", answer: ["復刻回憶"], artist: "薛凱琪" },
+            { emoji: "🌸🌬️", answer: ["春風吹"], artist: "方大同" },
+            { emoji: "🏛️🏢🗽", answer: ["帝國大廈"], artist: "Swing" },
+            { emoji: "👋🌹👩", answer: ["再見露絲瑪莉", "再見...露絲瑪莉"], artist: "何韻詩" },
+            { emoji: "🎵🎶🏊‍♀️", answer: ["韻律泳"], artist: "何韻詩" },
+            { emoji: "🚗💎✨", answer: ["勞斯萊斯", "勞絲萊絲", "勞斯.萊斯"], artist: "何韻詩" },
+            { emoji: "⭐🌙👔", answer: ["披星戴月"], artist: "張敬軒" },
+            { emoji: "🌌🔧👷", answer: ["銀河修理員"], artist: "Dear Jane" },
+            { emoji: "👆📖✨", answer: ["你是你本身的傳奇"], artist: "方皓玟" },
+            { emoji: "👶💚🏠", answer: ["青春常駐"], artist: "張敬軒" },
+            { emoji: "🧍⬇️🏠", answer: ["留下來的人"], artist: "C AllStar" },
+            { emoji: "❌🚫📝", answer: ["反對無效"], artist: "MC張天賦" },
+            { emoji: "✨🧪😵", answer: ["神奇的糊塗魔藥"], artist: "林家謙" },
+            { emoji: "1️⃣👤🏞️", answer: ["一人之境"], artist: "林家謙" },
+            { emoji: "🔫⏰2️⃣0️⃣", answer: ["抗戰二十年"], artist: "Beyond" },
+            { emoji: "💙🌊", answer: ["深藍"], artist: "勞嘉怡" },
+            { emoji: "🌸❄️🚫", answer: ["花無雪"], artist: "泳兒" },
+            { emoji: "👰📄🛣️", answer: ["喜帖街"], artist: "謝安琪" },
+            { emoji: "🌙🌍🔝🧑‍🤝‍🧑", answer: ["月球上碰面"], artist: "薛凱琪 / 麥浚龍" },
+            { emoji: "🌊🏄‍♂️💃", answer: ["水花四濺"], artist: "何韻詩" },
+            { emoji: "💙👼", answer: ["天使藍"], artist: "何韻詩" },
+            { emoji: "😢🛏️", answer: ["寂寞就如"], artist: "麥浚龍" },
+            { emoji: "🔥🔥🔥🍜", answer: ["超生培慾"], artist: "麥浚龍" },
+            { emoji: "🧪💀👁️", answer: ["酷兒"], artist: "麥浚龍" },
+            { emoji: "🌸💨❄️", answer: ["櫻吹雪"], artist: "麥浚龍" },
+            { emoji: "⏰➡️🚶", answer: ["從此世界多了一分鐘"], artist: "麥浚龍" },
+            { emoji: "👁️🏝️❓", answer: ["盲婚啞嫁"], artist: "陳奕迅" },
+            { emoji: "📻🧭", answer: ["聲音導航"], artist: "馮允謙" },
+            { emoji: "💭=🔥", answer: ["思念即地獄"], artist: "馮允謙" },
+            { emoji: "🌟⭐💫", answer: ["凡星"], artist: "陳蕾" },
+            { emoji: "🙏✨🌍", answer: ["相信一切是最好的安排"], artist: "陳蕾" },
+            { emoji: "🏝️🌴🌊", answer: ["荒島之幻象"], artist: "陳蕾" },
+            { emoji: "🌹5️⃣🌺", answer: ["五瓣玫瑰"], artist: "陳蕾" },
+            { emoji: "👂🌬️", answer: ["聽風"], artist: "林家謙" },
+            { emoji: "⬇️1️⃣👤💔", answer: ["下一位前度"], artist: "林家謙" },
+            { emoji: "🎭🙂😔", answer: ["拼命無恙"], artist: "林家謙" },
+            { emoji: "👋👀⏰", answer: ["再見有時"], artist: "sica" },
+            { emoji: "🙏🌍👥", answer: ["普渡眾生"], artist: "林家謙" },
+            { emoji: "🆓❤️", answer: ["喜歡喜歡你"], artist: "何韻詩" },
+            { emoji: "🔮🏠🌊", answer: ["我在流浮山滴眼水"], artist: "Serrini" },
+            { emoji: "🛢️⛽🍟", answer: ["油尖旺金毛玲"], artist: "Serrini" },
+            { emoji: "📱🚫👨", answer: ["Don't Text Him", "Let Us Go Then You and I"], artist: "Serrini" },
+            { emoji: "🚶‍♂️🚶‍♀️🎤", answer: ["邊走邊唱"], artist: "黃耀明" },
+            { emoji: "🏠💍", answer: ["住"], artist: "黃耀明" },
+            { emoji: "👋2️⃣🏠", answer: ["再見二丁目"], artist: "黃耀明" },
+            { emoji: "🪨⬇️🌊", answer: ["石沉大海"], artist: "黃耀明" },
+            { emoji: "😴💔🎶", answer: ["暗湧"], artist: "黃耀明" },
+            { emoji: "🔟🌀💨", answer: ["十號風球"], artist: "黃耀明" },
+            { emoji: "💔👸", answer: ["傷感的戀人"], artist: "黃凱芹" },
+            { emoji: "🚃👫", answer: ["我們的電車上"], artist: "C AllStar" },
+            { emoji: "💪💪🛡️", answer: ["鋼鐵是怎樣煉成的"], artist: "何韻詩" },
+            { emoji: "👁️👤🔫", answer: ["我對自己開了一槍"], artist: "佛跳牆" },
+            { emoji: "🍜😢", answer: ["捱麵包的人"], artist: "吳林峰" },
+            { emoji: "🧘‍♂️☯️❤️", answer: ["佛系人生"], artist: "許廷鏗" }
+        ];
+
+        let questions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let hintsLeft = 5;
+        let answered = false;
+        let results = [];
+
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function normalize(str) {
+            return str.replace(/[\s\.\-·・,，、]/g, '').toLowerCase()
+                .replace(/[．。]/g, '')
+                .replace(/妳/g, '你')
+                .replace(/裏/g, '里')
+                .replace(/係/g, '系');
+        }
+
+        function startGame(num) {
+            questions = shuffle([...allSongs]).slice(0, num);
+            currentIndex = 0;
+            score = 0;
+            hintsLeft = 5;
+            results = [];
+            showPage('game-page');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            answered = false;
+            const q = questions[currentIndex];
+            document.getElementById('current-q').textContent = currentIndex + 1;
+            document.getElementById('total-q').textContent = questions.length;
+            document.getElementById('score').textContent = score;
+            document.getElementById('hints-count').textContent = hintsLeft;
+            document.getElementById('emoji-display').textContent = q.emoji;
+            document.getElementById('hint-artist').textContent = q.artist;
+            document.getElementById('hint-box').classList.remove('show');
+            document.getElementById('hint-btn').disabled = hintsLeft <= 0;
+            document.getElementById('answer-input').value = '';
+            document.getElementById('feedback').className = 'feedback';
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('skip-btn').style.display = 'block';
+            document.getElementById('answer-input').focus();
+        }
+
+        function showHint() {
+            if (hintsLeft > 0 && !answered) {
+                hintsLeft--;
+                document.getElementById('hints-count').textContent = hintsLeft;
+                document.getElementById('hint-box').classList.add('show');
+                document.getElementById('hint-btn').disabled = true;
+            }
+        }
+
+        function checkAnswer() {
+            if (answered) return;
+            const input = document.getElementById('answer-input').value.trim();
+            if (!input) return;
+            
+            const q = questions[currentIndex];
+            const normalInput = normalize(input);
+            const isCorrect = q.answer.some(ans => normalize(ans) === normalInput);
+            
+            answered = true;
+            const feedback = document.getElementById('feedback');
+            
+            if (isCorrect) {
+                score++;
+                document.getElementById('score').textContent = score;
+                feedback.className = 'feedback correct';
+                feedback.textContent = '✅ 正確！';
+                results.push({ ...q, userAnswer: input, correct: true });
+            } else {
+                feedback.className = 'feedback wrong';
+                feedback.textContent = '❌ 錯誤！正確答案：' + q.answer[0];
+                results.push({ ...q, userAnswer: input, correct: false });
+            }
+            
+            document.getElementById('next-btn').style.display = 'block';
+            document.getElementById('skip-btn').style.display = 'none';
+        }
+
+        function skipQuestion() {
+            const q = questions[currentIndex];
+            results.push({ ...q, userAnswer: '(跳過)', correct: false });
+            
+            document.getElementById('feedback').className = 'feedback wrong';
+            document.getElementById('feedback').textContent = '正確答案：' + q.answer[0];
+            answered = true;
+            document.getElementById('next-btn').style.display = 'block';
+            document.getElementById('skip-btn').style.display = 'none';
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex >= questions.length) {
+                showResult();
+            } else {
+                loadQuestion();
+            }
+        }
+
+        function showResult() {
+            showPage('result-page');
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-total').textContent = questions.length;
+            
+            const pct = score / questions.length;
+            let emoji = '🎉', text = '太厲害了！';
+            if (pct < 0.3) { emoji = '😅'; text = '繼續加油！'; }
+            else if (pct < 0.6) { emoji = '👍'; text = '不錯喔！'; }
+            else if (pct < 0.9) { emoji = '🎊'; text = '很棒！'; }
+            
+            document.getElementById('result-emoji').textContent = emoji;
+            document.getElementById('result-text').textContent = text;
+            
+            const list = document.getElementById('song-list');
+            list.innerHTML = results.map(r => `
+                <div class="song-item ${r.correct ? 'correct' : 'wrong'}">
+                    <span class="emoji">${r.emoji}</span>
+                    <span class="title">${r.answer[0]}</span>
+                    <span class="artist">- ${r.artist}</span>
+                </div>
+            `).join('');
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function goHome() {
+            showPage('home-page');
+        }
+    </script>
+</body>
+</html>
